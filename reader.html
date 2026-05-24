@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Reader</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: sans-serif;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 24px;
+      text-align: center;
+    }
+    #status {
+      font-size: 22px;
+      color: #555;
+      margin-bottom: 20px;
+    }
+    #output {
+      font-size: 22px;
+      color: #111;
+      line-height: 1.8;
+      max-width: 480px;
+      width: 100%;
+    }
+    #hint {
+      position: fixed;
+      bottom: 16px;
+      font-size: 13px;
+      color: #ccc;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="status">Reading…</div>
+  <div id="output"></div>
+  <p id="hint">Double-tap to close</p>
+
+  <script>
+    const status = document.getElementById('status');
+    const output = document.getElementById('output');
+
+    // Get text from URL parameter
+    const params = new URLSearchParams(window.location.search);
+    const text = params.get('text') || '';
+
+    if (!text) {
+      status.textContent = 'No text provided.';
+    } else {
+      output.textContent = text;
+
+      const synth = window.speechSynthesis;
+
+      function speak() {
+        synth.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = 'en-US';
+        utt.rate = 1;
+        utt.pitch = 1;
+        utt.onend = () => { status.textContent = 'Done.'; };
+        synth.speak(utt);
+        status.textContent = 'Reading…';
+      }
+
+      // Auto-read on load
+      window.addEventListener('load', () => {
+        setTimeout(speak, 500);
+      });
+    }
+
+    // Double-tap anywhere to close
+    let tapCount = 0;
+    let tapTimer = null;
+    document.addEventListener('touchend', () => {
+      tapCount++;
+      if (tapCount === 1) {
+        tapTimer = setTimeout(() => { tapCount = 0; }, 400);
+      } else if (tapCount >= 2) {
+        clearTimeout(tapTimer);
+        tapCount = 0;
+        window.speechSynthesis.cancel();
+        status.textContent = 'Closing…';
+        try { window.close(); } catch(e) {}
+        setTimeout(() => { try { history.go(-999); } catch(e) {} }, 200);
+        setTimeout(() => { try { window.location.href = 'about:blank'; } catch(e) {} }, 400);
+      }
+    });
+  </script>
+</body>
+</html>
